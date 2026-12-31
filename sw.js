@@ -14,8 +14,13 @@ self.addEventListener('fetch', (e) => {
 });
 self.addEventListener('install', (e) => e.waitUntil(caches.open('guilda-v2').then((c) => c.addAll(['./', './icon.png']))));
 
-// الضغط على الإشعار يفتح التطبيق
+// الضغط على الإشعار يفتح الصفحة المقصودة
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('./'))));
+  const url = e.notification.data?.url || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    if (!list[0]) return self.clients.openWindow('./#' + url);
+    list[0].postMessage({ open: url });
+    return list[0].focus();
+  }));
 });
